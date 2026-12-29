@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>星盤問事</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #162032; --text: #f8fafc;
+      --dim: #94a3b8; --border: #334155; --accent: #f59e0b; --on-accent: #0f172a;
+      --teal: #2dd4bf; --red: #f87171; --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: radial-gradient(900px 500px at 15% -10%, rgba(45, 212, 191, 0.12), transparent 60%), radial-gradient(800px 520px at 90% 0%, rgba(245, 158, 11, 0.14), transparent 58%), var(--bg);
+      color: var(--text); padding-bottom: 92px;
+    }
+    body.is-busy { overflow: hidden; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 32px; }
+    .hero { background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.96)); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px; }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .hero-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 24px; letter-spacing: 0.03em; }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; color: var(--teal); background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.3); font-weight: 600; }
+    .badge.model { color: #fde68a; background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); }
+    .notice { margin-top: 10px; font-size: 13px; color: #e2e8f0; background: rgba(15, 23, 42, 0.65); border-left: 3px solid var(--accent); padding: 9px 12px; border-radius: 8px; }
+    .stepper { position: sticky; top: 0; z-index: 20; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(8px); padding: 10px 0; margin-bottom: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .step-pill { border: 1px solid var(--border); background: var(--surface); color: var(--dim); padding: 7px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+    .step-pill.done { background: var(--surface-2); color: var(--text); }
+    .step-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+    .step-sep { color: var(--dim); font-size: 13px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; }
+    .card.accent { border-color: var(--accent); }
+    h2 { margin: 0 0 8px; font-size: 20px; } h3 { margin: 0 0 8px; font-size: 16px; }
+    .muted { color: var(--dim); font-size: 13.5px; line-height: 1.6; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 5px; }
+    input, select, textarea { width: 100%; font-size: 14px; padding: 10px 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none; font-family: inherit; }
+    input[readonly] { color: var(--dim); background: rgba(15, 23, 42, 0.45); }
+    textarea { min-height: 82px; resize: vertical; line-height: 1.55; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 7px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+    .chip.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+    .btn { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bottom-bar { position: fixed; inset-x: 0; bottom: 0; z-index: 30; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px); border-top: 1px solid var(--border); padding: 12px 16px; }
+    .bottom-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .alert { padding: 10px 14px; border-radius: 10px; font-size: 13.5px; margin-bottom: 12px; display: none; }
+    .alert.err { display: block; border: 1px solid var(--red); color: var(--red); background: rgba(248, 113, 113, 0.08); }
+    .alert.ok { display: block; border: 1px solid var(--teal); color: var(--teal); background: rgba(45, 212, 191, 0.08); }
+    .table-wrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { color: var(--dim); font-weight: 600; }
+    ul.list { margin: 6px 0 0; padding-left: 18px; line-height: 1.65; font-size: 14px; }
+    details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin-bottom: 10px; }
+    summary { cursor: pointer; padding: 12px 16px; font-weight: 700; font-size: 15px; }
+    .details-body { padding: 0 16px 14px; font-size: 14px; line-height: 1.65; }
+    .step-pane { display: none; } .step-pane.active { display: block; }
+    .stars { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+    .star-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 8px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .star-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .unlocked-box { margin-top: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(45, 212, 191, 0.45); background: rgba(15, 23, 42, 0.85); line-height: 1.75; white-space: pre-line; display: none; }
+    .hint-box { font-size: 13px; color: #fde68a; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 9px; padding: 9px 12px; margin: 6px 0 10px; }
+    .plain-detail { white-space: pre-line; line-height: 1.85; font-size: 14.5px; color: #f1f5f9; }
+    .report-pre { white-space: pre-wrap; font-size: 13px; line-height: 1.65; font-family: inherit; margin: 0; }
+
+    /* 全螢幕浮動鎖定遮罩 */
+    .busy-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .busy-overlay.active { display: flex; }
+    .busy-card {
+      width: 100%; max-width: 360px;
+      background: rgba(30, 41, 59, 0.98);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 16px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .busy-spinner {
+      width: 44px; height: 44px; margin: 0 auto 14px;
+      border: 4px solid rgba(148, 163, 184, 0.25);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .busy-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    .busy-sub { font-size: 13.5px; color: var(--dim); line-height: 1.5; }
+    .busy-timer { font-size: 12px; color: var(--teal); margin-top: 10px; font-variant-numeric: tabular-nums; }
+
+    @media print { .no-print, .busy-overlay { display: none !important; } body { background: #fff; color: #111; padding: 0; } .card { background: #fff; color: #111; border-color: #ccc; } }
+  </style>
+</head>
+<body>
+  <!-- 浮動狀態鎖定遮罩 -->
+  <div id="busyOverlay" class="busy-overlay" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="busyTitle">
+    <div class="busy-card">
+      <div class="busy-spinner"></div>
+      <div id="busyTitle" class="busy-title">處理中，請稍候…</div>
+      <div id="busySub" class="busy-sub">正在與後端連線並產生結果，請勿關閉或重複點擊。</div>
+      <div id="busyTimer" class="busy-timer">已等待 0 秒</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section class="hero no-print">
+      <div class="hero-top">
+        <h1>✦ 星盤問事</h1>
+        <div class="hero-badges">
+          <span class="badge">Gemini 解盤 · 六步完整流程</span>
+          <span class="badge model" id="modelBadge">處理模型：待排盤</span>
+        </div>
+      </div>
+      <div class="notice">僅提供問事、解盤與回饋送出 , 內容僅供參考 , 命運還是得要自己掌握 ~</div>
+    </section>
+
+    <nav class="stepper no-print" id="stepper" aria-label="問事步驟"></nav>
+    <div id="alertBox" class="alert no-print"></div>
+
+    <section class="step-pane active" data-step="0">
+      <div class="card">
+        <h2>你想問什麼事？</h2>
+        <p class="muted" style="margin-bottom:14px;">卜卦占星以「問題成立的時刻與地點」起盤。先把問題寫清楚，後面會依類別與對象自動定宮、轉宮。</p>
+        <div style="margin-bottom:14px;"><label for="question">問題（必填）</label><textarea id="question" placeholder="例如：今年年終好不好？或老婆這次咳嗽大概何時好轉？"></textarea></div>
+        <div style="margin-bottom:14px;"><label>問題類別</label><div class="chips" id="categoryChips"></div><p class="muted" id="categoryHint" style="margin-top:6px;"></p></div>
+        <div style="margin-bottom:14px;"><label>問誰／對象關係</label><div class="chips" id="subjectChips"></div><p class="muted" id="subjectNote" style="margin-top:6px;"></p></div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div><label for="subjectHouse">對象宮位（轉宮起點）</label><select id="subjectHouse"></select></div>
+          <div><label for="desiredOutcome">希望確認的結果（選填）</label><input id="desiredOutcome" maxlength="200" placeholder="例如：何時改善、是否需要回診或談條件" /></div>
+        </div>
+        <div><label for="background">背景（選填）</label><textarea id="background" maxlength="1000" placeholder="事情的來龍去脈、已持續多久、已採取的行動…"></textarea></div>
+      </div>
+    </section>
+
+    <section class="step-pane" data-step="1">
+      <div class="card">
+        <h2>起盤時間與地點</h2>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div><label for="datetimeLocal">日期時間</label><input id="datetimeLocal" type="datetime-local" /></div>
+          <div><label for="timezone">時區</label><select id="timezone"></select></div>
+        </div>
+        <div class="grid-2">
+          <div><label for="locationSelect">起盤地點（台灣 22 縣市與海外據點）</label><select id="locationSelect"></select></div>
+          <div class="grid-2">
+            <div><label for="lat">緯度</label><input id="lat" type="text" readonly /></div>
+            <div><label for="lon">經度</label><input id="lon" type="text" readonly /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step-pane" data-step="2">
+      <div class="card">
+        <h2 id="chartTitle">—</h2>
+        <p class="muted" id="chartMeta">—</p>
+        <div id="chartSvgWrap" style="margin-top:12px;text-align:center;"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card table-wrap"><h3>行星表</h3><table><thead><tr><th>行星</th><th>位置</th><th>落宮</th><th>順／逆</th><th>速度</th></tr></thead><tbody id="planetTbody"></tbody></table></div>
+        <div class="card table-wrap"><h3>宮頭表（Regiomontanus）</h3><table><thead><tr><th>宮位</th><th>宮頭</th><th>宮主星</th></tr></thead><tbody id="cuspTbody"></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="step-pane" data-step="3">
+      <div class="card accent">
+        <p class="muted" style="margin:0;" id="step3ModelInfo">白話局勢拆解（Gemini 解盤）</p>
+        <h2 id="tendencyText" style="margin-top:6px;">—</h2>
+        <div id="detailedPlainText" class="plain-detail" style="margin-top:8px;"></div>
+        <p id="healthWarn" class="hint-box" style="display:none;margin-top:12px;">健康提醒：占星判讀不能取代醫療診斷，若出現喘、胸痛、咳血、高燒不退請立即就醫。</p>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3 style="color:var(--teal);">支持證據</h3><ul class="list" id="supportList"></ul></div>
+        <div class="card"><h3 style="color:var(--red);">阻礙證據</h3><ul class="list" id="obstacleList"></ul></div>
+        <div class="card"><h3 style="color:var(--accent);">轉折與其他</h3><ul class="list" id="turningList"></ul></div>
+      </div>
+      <details open><summary>定宮與轉宮對照</summary><div class="details-body table-wrap"><p class="muted" id="naturalNote"></p><table><thead><tr><th>角色</th><th>轉宮對照</th><th>宮頭</th><th>徵象星</th><th>說明</th></tr></thead><tbody id="roleTbody"></tbody></table></div></details>
+      <details><summary>月亮發展順序與主要相位</summary><div class="details-body"><p id="moonText"></p><div class="table-wrap" style="margin-top:8px;"><table><thead><tr><th>相位</th><th>容許度</th><th>入／出相位</th></tr></thead><tbody id="aspectTbody"></tbody></table></div></div></details>
+    </section>
+
+    <section class="step-pane" data-step="4">
+      <div class="card"><h2>應期與現況校準</h2><p class="muted" id="preCalDates">—</p></div>
+      <div class="card">
+        <h3>輸入現實進度</h3>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div><label for="durationValue">事情已持續多久</label><div style="display:flex;gap:8px;"><input id="durationValue" type="number" min="0" value="7" /><select id="durationUnit" style="max-width:110px;"><option>天</option><option>週</option><option>月</option><option>年</option></select></div></div>
+          <div><label for="progress">目前嚴重／進展程度</label><select id="progress"><option>尚無法判斷</option><option>明顯改善</option><option>略有改善</option><option>持平</option><option>略變差</option><option>明顯變差</option></select></div>
+          <div><label for="actionTaken">是否已採取行動或治療</label><select id="actionTaken"><option>尚未行動</option><option>已行動或治療</option><option>已調整方法</option><option>已尋求專業協助</option></select></div>
+          <div><label for="deadline">希望期限（選填）</label><input id="deadline" type="date" /></div>
+        </div>
+        <div style="margin-bottom:12px;"><label for="recentChange">最近變化（選填）</label><input id="recentChange" /></div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input id="warning" type="checkbox" style="width:auto;" /><span>有警訊（優先現實處理）</span></label>
+        <div style="margin-top:12px;"><button type="button" class="btn primary" id="recalcBtn">套用現況並重新校準</button></div>
+      </div>
+      <div class="card accent"><h3>校準前後對照</h3><div class="table-wrap"><table><thead><tr><th>項目</th><th>校準前</th><th>校準後</th></tr></thead><tbody id="compareTbody"></tbody></table></div><ul class="list" id="calNotesList" style="margin-top:10px;"></ul></div>
+    </section>
+
+    <section class="step-pane" data-step="5">
+      <div class="card accent">
+        <div style="text-align:center;">
+          <p class="muted" style="margin:0;">最後建議方向</p>
+          <h2 id="finalDirection" style="font-size:32px;color:var(--accent);margin:6px 0;">—</h2>
+          <p id="finalReason" style="max-width:680px;margin:0 auto;line-height:1.65;"></p>
+          <p class="muted" id="finalDates" style="margin-top:10px;"></p>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+        <h3>白話完整結果</h3>
+        <div id="step6PlainDetail" class="plain-detail">—</div>
+        <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;" />
+        <h3>校準後的差異</h3>
+        <div class="table-wrap" style="margin-bottom:8px;">
+          <table>
+            <thead><tr><th>項目</th><th>原盤（校準前）</th><th>校準後</th></tr></thead>
+            <tbody id="step6CalDiffTbody"></tbody>
+          </table>
+        </div>
+        <ul class="list" id="step6CalNotesList"></ul>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3>下一步清單</h3><ul class="list" id="checklistEl"></ul></div>
+        <div class="card"><h3>觀察指標</h3><ul class="list" id="indicatorsEl"></ul></div>
+        <div class="card"><h3>什麼情況改變策略</h3><ul class="list" id="triggersEl"></ul></div>
+      </div>
+      <div class="card no-print">
+        <div class="btn-row">
+          <button type="button" class="btn" id="copySummaryBtn">複製摘要</button>
+          <button type="button" class="btn" id="copyReportBtn">複製完整報告</button>
+          <button type="button" class="btn" id="toggleReportBtn">查看／列印完整報告</button>
+          <button type="button" class="btn" id="resetBtn">問新問題</button>
+        </div>
+      </div>
+      <div class="card" id="fullReportCard" style="display:none;"><h3>完整報告</h3><pre class="report-pre" id="fullReportPre"></pre></div>
+      <div class="card no-print">
+        <h3>最後一步：請評分（1–5 顆星）與改善建議</h3>
+        <div class="hint-box">提醒：評完星等並送出後，會再給你幾句重點白話總結。</div>
+        <div class="stars" id="stars">
+          <button type="button" class="star-btn" data-val="1">1 ★</button>
+          <button type="button" class="star-btn" data-val="2">2 ★</button>
+          <button type="button" class="star-btn" data-val="3">3 ★</button>
+          <button type="button" class="star-btn" data-val="4">4 ★</button>
+          <button type="button" class="star-btn" data-val="5">5 ★</button>
+        </div>
+        <label for="improvementNote">改善建議（選填）</label>
+        <textarea id="improvementNote" placeholder="覺得哪些地方準確或需要改進？"></textarea>
+        <div style="margin-top:12px;"><button type="button" class="btn primary" id="feedbackBtn">送出評分並查看重點白話</button></div>
+        <div id="feedbackMsg" class="muted" style="margin-top:10px;"></div>
+        <div id="unlockedBox" class="unlocked-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="bottom-bar no-print">
+    <div class="bottom-inner">
+      <button type="button" class="btn" id="prevBtn">上一步</button>
+      <span class="muted" id="stepCounter">第 1／6 步：問事</span>
+      <button type="button" class="btn primary" id="nextBtn">下一步：起盤設定</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbywe1rTFqDlTMu4URfIfTRDk8w09IKgoIWeSXXywn5ldz7aE7eIwoxCI3KA_eHlqOqpRQ/exec";
+    const USER_TOKEN = "", USER_KEY = "web_user";
+    const STEPS = ["問事","起盤設定","排星盤","解盤","校準與應期","建議與方向"];
+    const SIGNS = ["牡羊","金牛","雙子","巨蟹","獅子","處女","天秤","天蠍","射手","摩羯","水瓶","雙魚"];
+    const SIGN_GLYPHS = ["♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓"];
+    const RULER_BY_SIGN = ["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"];
+    const PLANET_NAMES = { Sun:"太陽",Moon:"月亮",Mercury:"水星",Venus:"金星",Mars:"火星",Jupiter:"木星",Saturn:"土星",Uranus:"天王星",Neptune:"海王星",Pluto:"冥王星" };
+    const PLANET_GLYPHS = { Sun:"☉",Moon:"☽",Mercury:"☿",Venus:"♀",Mars:"♂",Jupiter:"♃",Saturn:"♄",Uranus:"♅",Neptune:"♆",Pluto:"♇" };
+    const CATEGORIES = [{id:"health",label:"健康／疾病",hint:"病程、治療效果"},{id:"love",label:"感情／婚姻",hint:"關係、態度"},{id:"cooperation",label:"合作／爭議",hint:"合約、談判"},{id:"work",label:"工作／求職",hint:"職位、升遷"},{id:"property",label:"房產／搬遷",hint:"買賣、租賃"},{id:"finance",label:"財務／收款",hint:"帳款、資金"},{id:"lost",label:"失物",hint:"位置、找回"},{id:"pregnancy",label:"懷孕／生育",hint:"孕程、子女"},{id:"general",label:"一般問事",hint:"綜合推演"}];
+    const SUBJECTS = [{id:"self",label:"自己",house:1,note:"第 1 宮"},{id:"spouse",label:"配偶／伴侶",house:7,note:"第 7 宮"},{id:"family",label:"家人",house:4,note:"第 4 宮"},{id:"other",label:"他人／對方",house:7,note:"第 7 宮"},{id:"organization",label:"公司／組織",house:10,note:"第 10 宮"}];
+    const TIMEZONES = ["Asia/Taipei","Asia/Shanghai","Asia/Hong_Kong","Asia/Tokyo","Asia/Singapore","UTC"];
+    const LOCATION_GROUPS = [
+      { group:"台灣 - 北部", items:[{id:"keelung",name:"基隆市 (Keelung)",lat:25.1276,lon:121.7392},{id:"taipei",name:"台北市 (Taipei)",lat:25.0330,lon:121.5654},{id:"new-taipei",name:"新北市 (New Taipei)",lat:25.0169,lon:121.4628},{id:"taoyuan",name:"桃園市 (Taoyuan)",lat:24.9936,lon:121.3010},{id:"hsinchu-city",name:"新竹市 (Hsinchu City)",lat:24.8138,lon:120.9675},{id:"hsinchu-county",name:"新竹縣 (Hsinchu County)",lat:24.8387,lon:121.0178},{id:"yilan",name:"宜蘭縣 (Yilan)",lat:24.7021,lon:121.7377}]},
+      { group:"台灣 - 中部", items:[{id:"miaoli",name:"苗栗縣 (Miaoli)",lat:24.5602,lon:120.8214},{id:"taichung",name:"台中市 (Taichung)",lat:24.1477,lon:120.6736},{id:"changhua",name:"彰化縣 (Changhua)",lat:24.0518,lon:120.5161},{id:"nantou",name:"南投縣 (Nantou)",lat:23.9609,lon:120.9719},{id:"yunlin",name:"雲林縣 (Yunlin)",lat:23.7092,lon:120.4313}]},
+      { group:"台灣 - 南部", items:[{id:"chiayi-city",name:"嘉義市 (Chiayi City)",lat:23.4801,lon:120.4491},{id:"chiayi-county",name:"嘉義縣 (Chiayi County)",lat:23.4518,lon:120.2555},{id:"tainan",name:"台南市 (Tainan)",lat:22.9999,lon:120.2270},{id:"kaohsiung",name:"高雄市 (Kaohsiung)",lat:22.6273,lon:120.3014},{id:"pingtung",name:"屏東縣 (Pingtung)",lat:22.6762,lon:120.4929}]},
+      { group:"台灣 - 東部與離島", items:[{id:"hualien",name:"花蓮縣 (Hualien)",lat:23.9872,lon:121.6015},{id:"taitung",name:"台東縣 (Taitung)",lat:22.7583,lon:121.1444},{id:"penghu",name:"澎湖縣 (Penghu)",lat:23.5711,lon:119.5793},{id:"kinmen",name:"金門縣 (Kinmen)",lat:24.4493,lon:118.3767},{id:"lienchiang",name:"連江縣 / 馬祖 (Lienchiang)",lat:26.1505,lon:119.9293}]},
+      { group:"海外據點", items:[{id:"fuqing",name:"福清 (Fuqing)",lat:25.7208,lon:119.3842},{id:"zhongshan",name:"中山 (Zhongshan)",lat:22.5170,lon:113.3926},{id:"singapore",name:"新加坡 (Singapore)",lat:1.3521,lon:103.8198},{id:"hcmc",name:"胡志明市 (Ho Chi Minh City)",lat:10.8231,lon:106.6297},{id:"jakarta",name:"雅加達 (Jakarta)",lat:-6.2088,lon:106.8456}]}
+    ];
+    const $ = (id) => document.getElementById(id), LOC_MAP = new Map();
+    let step = 0, category = "general", subject = "self", selectedRating = 0, lastInput = null, lastResult = null, clientIp = "unknown";
+    let busyTimerId = null, busySeconds = 0;
+
+    function showBusy(title, sub) {
+      busySeconds = 0;
+      $("busyTitle").textContent = title || "處理中，請稍候…";
+      $("busySub").textContent = sub || "正在與後端連線並產生結果，請勿關閉或重複點擊。";
+      $("busyTimer").textContent = "已等待 0 秒";
+      $("busyOverlay").classList.add("active");
+      document.body.classList.add("is-busy");
+      if (busyTimerId) clearInterval(busyTimerId);
+      busyTimerId = setInterval(() => {
+        busySeconds += 1;
+        $("busyTimer").textContent = `已等待 ${busySeconds} 秒`;
+      }, 1000);
+    }
+
+    function hideBusy() {
+      if (busyTimerId) { clearInterval(busyTimerId); busyTimerId = null; }
+      $("busyOverlay").classList.remove("active");
+      document.body.classList.remove("is-busy");
+    }
+
+    const normDeg = (d) => ((d % 360) + 360) % 360;
+    const fmtLon = (lon) => { let r = Math.round(normDeg(lon)*60)%21600, s = Math.floor(r/1800); r -= s*1800; return `${SIGNS[s]}${Math.floor(r/60)}°${String(r%60).padStart(2,"0")}′`; };
+    const fmtDate = (iso) => iso ? String(iso).slice(0,10) : "—";
+    const esc = (s) => String(s||"").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const setAlert = (msg, type="") => { const el=$("alertBox"); el.className="alert no-print"+(type?" "+type:""); el.textContent=msg||""; };
+
+    async function detectClientIp() {
+      try { const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),2000); const r=await fetch("https://api.ipify.org?format=json",{signal:ctl.signal}); clearTimeout(t); const j=await r.json(); if(j&&j.ip) clientIp=String(j.ip); } catch(_){}
+    }
+    function init() {
+      detectClientIp();
+      CATEGORIES.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip"+(c.id===category?" active":"");b.textContent=c.label;b.onclick=()=>{category=c.id;$("categoryHint").textContent=c.hint;[...$("categoryChips").children].forEach((el,i)=>el.classList.toggle("active",CATEGORIES[i].id===category));};$("categoryChips").appendChild(b);});
+      SUBJECTS.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="chip"+(s.id===subject?" active":"");b.textContent=s.label;b.onclick=()=>{subject=s.id;$("subjectHouse").value=String(s.house);$("subjectNote").textContent=s.note;[...$("subjectChips").children].forEach((el,i)=>el.classList.toggle("active",SUBJECTS[i].id===subject));};$("subjectChips").appendChild(b);});
+      for(let h=1;h<=12;h++){const o=document.createElement("option");o.value=h;o.textContent=`第 ${h} 宮`;$("subjectHouse").appendChild(o);}
+      TIMEZONES.forEach(tz=>{const o=document.createElement("option");o.value=tz;o.textContent=tz;$("timezone").appendChild(o);});
+      LOCATION_GROUPS.forEach(g=>{const og=document.createElement("optgroup");og.label=g.group;g.items.forEach(loc=>{LOC_MAP.set(loc.id,loc);const o=document.createElement("option");o.value=loc.id;o.textContent=loc.name;og.appendChild(o);});$("locationSelect").appendChild(og);});
+      $("locationSelect").value="taichung"; applyLocation(); $("locationSelect").addEventListener("change",applyLocation);
+      const now=new Date(), pad=n=>String(n).padStart(2,"0");
+      $("datetimeLocal").value=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      document.querySelectorAll(".star-btn").forEach(btn=>btn.addEventListener("click",()=>{selectedRating=Number(btn.dataset.val);document.querySelectorAll(".star-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.val)<=selectedRating));}));
+      $("prevBtn").onclick=()=>goStep(step-1); $("nextBtn").onclick=()=>goStep(step+1);
+      $("recalcBtn").onclick=async()=>{await runCalculate("套用現況並重新校準中…", "正在根據你的最新進度重算應期與建議。");};
+      $("feedbackBtn").onclick=submitFeedback;
+      $("copySummaryBtn").onclick=()=>copyText(lastResult?lastResult.summary:"","摘要已複製。");
+      $("copyReportBtn").onclick=()=>copyText(lastResult?lastResult.reportText:"","完整報告已複製。");
+      $("toggleReportBtn").onclick=()=>{const c=$("fullReportCard");c.style.display=c.style.display==="none"?"block":"none";};
+      $("resetBtn").onclick=()=>{$("question").value="";$("background").value="";$("desiredOutcome").value="";$("improvementNote").value="";$("unlockedBox").style.display="none";$("feedbackMsg").textContent="";$("modelBadge").textContent="處理模型：待排盤";$("step3ModelInfo").textContent="白話局勢拆解（Gemini 解盤）";selectedRating=0;lastResult=null;lastInput=null;document.querySelectorAll(".star-btn").forEach(b=>b.classList.remove("active"));goStep(0);};
+      renderStepper();
+    }
+    function applyLocation(){const loc=LOC_MAP.get($("locationSelect").value)||LOC_MAP.get("taichung");$("lat").value=loc.lat;$("lon").value=loc.lon;}
+    function buildInput(){const loc=LOC_MAP.get($("locationSelect").value)||LOC_MAP.get("taichung");return{question:$("question").value.trim(),category,subject,subjectHouse:Number($("subjectHouse").value)||1,background:$("background").value.trim(),desiredOutcome:$("desiredOutcome").value.trim(),datetimeLocal:$("datetimeLocal").value,timezone:$("timezone").value,placeName:loc.name,lat:loc.lat,lon:loc.lon,calibration:{durationValue:Number($("durationValue").value)||0,durationUnit:$("durationUnit").value,progress:$("progress").value,actionTaken:$("actionTaken").value,deadline:$("deadline").value,recentChange:$("recentChange").value.trim(),warning:$("warning").checked}};}
+    async function postGas(payload){const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({clientIp,...payload})});return await res.json();}
+    async function runCalculate(title, sub){
+      const input=buildInput(); if(!input.question){setAlert("請先輸入問題。","err");return false;}
+      showBusy(title || "Gemini 排盤與解盤中…", sub || "正在計算星盤並生成白話詳細解說，請稍候。");
+      $("nextBtn").disabled=true;
+      $("recalcBtn").disabled=true;
+      try{
+        const data=await postGas({action:"calculate",token:USER_TOKEN,userKey:USER_KEY,input});
+        if(!data||!data.ok)throw new Error((data&&data.error)||"後端計算失敗");
+        if(data.clientIp)clientIp=data.clientIp; lastInput=input; lastResult=data; renderAll(data,input); setAlert("",""); return true;
+      }catch(err){
+        setAlert("計算失敗："+err.message,"err");
+        return false;
+      }finally{
+        hideBusy();
+        $("nextBtn").disabled=false;
+        $("recalcBtn").disabled=false;
+      }
+    }
+    function renderWheel(chart,aspects){
+      const xy=(lon,r)=>{const rad=(180-(lon-chart.asc))*Math.PI/180;return[260+r*Math.cos(rad),260+r*Math.sin(rad)];};
+      let svg=`<svg viewBox="0 0 520 520" style="width:100%;max-width:460px;"><circle cx="260" cy="260" r="250" fill="var(--surface-2)" stroke="var(--border)"/>`;
+      for(let i=0;i<12;i++){const[x,y]=xy(i*30+15,232);svg+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="18" fill="var(--accent)">${SIGN_GLYPHS[i]}</text>`;}
+      svg+=`<circle cx="260" cy="260" r="210" fill="none" stroke="var(--border)"/><circle cx="260" cy="260" r="130" fill="none" stroke="var(--border)"/>`;
+      (chart.cusps||[]).forEach((c,i)=>{const[x1,y1]=xy(c,130),[x2,y2]=xy(c,210);svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${(i%3===0)?"var(--accent)":"var(--border)"}" stroke-width="${(i%3===0)?2.2:1}"/>`;});
+      (aspects||[]).forEach(a=>{const pa=(chart.planets||[]).find(p=>p.id===a.a),pb=(chart.planets||[]).find(p=>p.id===a.b);if(!pa||!pb)return;const[x1,y1]=xy(pa.lon,130),[x2,y2]=xy(pb.lon,130);const col=a.nature==="harmonious"?"var(--teal)":a.nature==="hard"?"var(--red)":"var(--accent)";svg+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="1.4" opacity="0.65"/>`;});
+      (chart.planets||[]).forEach((p,idx)=>{const[x,y]=xy(p.lon,172-(idx%2)*18);svg+=`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="18" fill="var(--text)">${p.glyph||PLANET_GLYPHS[p.id]||""}</text>`;});
+      return svg+`</svg>`;
+    }
+    function renderAll(data,input){
+      const ch=data.chart||{},an=data.analysis||{},cal=data.calibrated||{},adv=data.advice||{};
+      const usedModel = data.narrativeModel || data.narrativeEngine || "rule-fallback";
+      $("modelBadge").textContent = `處理模型：${usedModel}`;
+      $("step3ModelInfo").textContent = `白話局勢拆解（處理模型：${usedModel}）`;
+      $("chartTitle").textContent=input.question;
+      $("chartMeta").textContent=`${input.datetimeLocal.replace("T"," ")}（${input.timezone}）・${input.placeName}・${ch.isDay?"日盤":"夜盤"}`;
+      $("chartSvgWrap").innerHTML=renderWheel(ch,an.aspects||[]);
+      $("planetTbody").innerHTML=(ch.planets||[]).map(p=>`<tr><td>${p.glyph} ${p.name}</td><td>${fmtLon(p.lon)}</td><td>第 ${p.house} 宮</td><td>${p.retrograde?"逆行 ℞":"順行"}</td><td>${Number(p.speed||0).toFixed(3)}</td></tr>`).join("");
+      $("cuspTbody").innerHTML=(ch.cusps||[]).map((c,i)=>{const lord=RULER_BY_SIGN[Math.floor(normDeg(c)/30)%12];return`<tr><td>第 ${i+1} 宮</td><td>${fmtLon(c)}</td><td>${PLANET_GLYPHS[lord]} ${PLANET_NAMES[lord]}</td></tr>`;}).join("");
+      $("tendencyText").textContent=an.tendency||"—";
+      const plain=data.detailedPlain||"";
+      $("detailedPlainText").textContent=plain; $("step6PlainDetail").textContent=plain;
+      $("healthWarn").style.display=input.category==="health"?"block":"none";
+      const fillUl=(id,arr,empty)=>$(id).innerHTML=(arr&&arr.length?arr:[empty]).map(x=>`<li>${esc(x)}</li>`).join("");
+      fillUl("supportList",an.support,"無"); fillUl("obstacleList",an.obstacles,"無"); fillUl("turningList",an.turning,"無");
+      $("naturalNote").textContent=an.naturalNote||"";
+      $("roleTbody").innerHTML=(an.roles||[]).map(r=>`<tr><td>${esc(r.label)}</td><td>原盤第 ${r.derivedHouse} 宮</td><td>${fmtLon(r.cuspLon)}</td><td>${PLANET_NAMES[r.lord]||r.lord}</td><td>${esc(r.note)}</td></tr>`).join("");
+      $("moonText").textContent=an.moonNext?`月亮下一個相位：與${PLANET_NAMES[an.moonNext.other]}的${an.moonNext.kind}相（${fmtDate(an.moonNext.at)}）`:`月亮踽行：${an.moonVoid?"是":"否"}`;
+      $("aspectTbody").innerHTML=(an.aspects||[]).map(a=>`<tr><td>${PLANET_NAMES[a.a]} ${a.glyph} ${PLANET_NAMES[a.b]}</td><td>${Number(a.orb||0).toFixed(2)}°</td><td>${a.applying?"入相位":"出相位"}</td></tr>`).join("");
+      $("preCalDates").textContent=`校準前檢查日：${fmtDate(an.checkDate)}｜收尾日：${fmtDate(an.tailDate)}`;
+      const calDiffRows = `<tr><td>建議方向</td><td>${esc(an.baseDirection||"—")}</td><td><strong>${esc(cal.direction||"—")}</strong></td></tr><tr><td>檢查日</td><td>${fmtDate(an.checkDate)}</td><td><strong>${fmtDate(cal.checkDate)}</strong></td></tr>`;
+      $("compareTbody").innerHTML = calDiffRows;
+      $("step6CalDiffTbody").innerHTML = calDiffRows + `<tr><td>收尾日</td><td>${fmtDate(an.tailDate)}</td><td><strong>${fmtDate(cal.tailDate)}</strong></td></tr>`;
+      fillUl("calNotesList",cal.notes,"依原盤觀察");
+      fillUl("step6CalNotesList",cal.notes,"依原盤觀察");
+      $("finalDirection").textContent=adv.direction||cal.direction||"—";
+      $("finalReason").textContent=adv.directionReason||"";
+      $("finalDates").textContent=`檢查日：${fmtDate(cal.checkDate)}｜收尾日：${fmtDate(cal.tailDate)}`;
+      fillUl("checklistEl",adv.checklist,"—"); fillUl("indicatorsEl",adv.indicators,"—"); fillUl("triggersEl",adv.strategyTriggers,"—");
+      $("fullReportPre").textContent=data.reportText||"";
+    }
+    async function submitFeedback(){
+      if(!selectedRating)return alert("請先選擇 1 到 5 顆星"); if(!lastResult)return alert("請先完成排盤");
+      showBusy("儲存評分與回饋中…", "正在寫入後端紀錄，完成後將解鎖重點白話總結。");
+      $("feedbackBtn").disabled=true; $("feedbackMsg").textContent="儲存評分中…"; $("unlockedBox").style.display="none";
+      try{
+        const res=await postGas({action:"submitFeedback",token:USER_TOKEN,userKey:USER_KEY,submission:{question:lastInput.question,category:lastInput.category,subjectHouse:lastInput.subjectHouse,direction:(lastResult.advice&&lastResult.advice.direction)||"",ratingStars:selectedRating,improvementNote:$("improvementNote").value.trim(),summary:lastResult.summary||"",reportText:lastResult.reportText||"",input:lastInput,result:lastResult}});
+        if(!res||!res.ok)throw new Error((res&&res.error)||"儲存失敗");
+        $("feedbackMsg").textContent="評分已送出，以下為重點白話總結：";
+        $("unlockedBox").textContent=`一行總結：${lastResult.summary||""}\n\n${lastResult.closingPlain||""}`;
+        $("unlockedBox").style.display="block";
+      }catch(err){
+        $("feedbackMsg").textContent="送出失敗："+err.message;
+      }finally{
+        hideBusy();
+        $("feedbackBtn").disabled=false;
+      }
+    }
+    async function copyText(t,msg){try{await navigator.clipboard.writeText(t||"");setAlert(msg,"ok");}catch{setAlert("複製失敗","err");}}
+    function renderStepper(){
+      $("stepper").innerHTML=STEPS.map((name,i)=>`<button type="button" class="step-pill ${i===step?"active":i<step?"done":""}" onclick="goStep(${i})">${i+1}. ${name}</button>`+(i<STEPS.length-1?`<span class="step-sep">›</span>`:"")).join("");
+      document.querySelectorAll(".step-pane").forEach(el=>el.classList.toggle("active",Number(el.dataset.step)===step));
+      $("prevBtn").disabled=step===0; $("stepCounter").textContent=`第 ${step+1}／${STEPS.length} 步：${STEPS[step]}`;
+      $("nextBtn").style.display=step<STEPS.length-1?"inline-block":"none";
+      if(step<STEPS.length-1)$("nextBtn").textContent=`下一步：${STEPS[step+1]}`;
+    }
+    window.goStep=async(target)=>{
+      if(target<0||target>=STEPS.length)return;
+      if(target>0&&!$("question").value.trim()){setAlert("請先輸入問題。","err");step=0;renderStepper();return;}
+      if(target>=2&&!lastResult){const ok=await runCalculate("Gemini 排盤與解盤中…", "正在計算星盤並生成白話詳細解說，請稍候。");if(!ok)return;}
+      setAlert("",""); step=target; renderStepper(); window.scrollTo({top:0,behavior:"smooth"});
+    };
+    init();
+  </script>
+</body>
+</html>
